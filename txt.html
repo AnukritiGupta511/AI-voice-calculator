@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Voice Calculator</title>
+  <style>
+    body {
+      background: radial-gradient(circle at top, #1c1c2b, #111120);
+      color: #fff;
+      font-family: "Poppins", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .calculator {
+      background: #2a2a40;
+      border-radius: 20px;
+      box-shadow: 0 0 25px rgba(0, 0, 0, 0.6);
+      padding: 25px;
+      width: 340px;
+    }
+
+    .display {
+      width: 100%;
+      height: 60px;
+      background: #3c3c5a;
+      border: none;
+      border-radius: 10px;
+      font-size: 24px;
+      color: white;
+      text-align: right;
+      padding: 10px;
+      margin-bottom: 15px;
+      outline: none;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      background: #50507a;
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 20px;
+      padding: 15px;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #6a6aaa;
+      transform: scale(1.05);
+      box-shadow: 0 0 10px #7c7cff;
+    }
+
+    .equal {
+      background: #7c7cff;
+      grid-column: span 2;
+    }
+
+    .clear {
+      background: #e74c3c;
+    }
+
+    .voice {
+      background: #27ae60;
+      grid-column: span 2;
+    }
+
+    .listening {
+      background: #2ecc71 !important;
+      box-shadow: 0 0 15px #2ecc71;
+      transform: scale(1.1);
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <input type="text" id="display" class="display" placeholder="0" />
+    <div class="buttons">
+      <button onclick="append('7')">7</button>
+      <button onclick="append('8')">8</button>
+      <button onclick="append('9')">9</button>
+      <button onclick="append('/')">÷</button>
+
+      <button onclick="append('4')">4</button>
+      <button onclick="append('5')">5</button>
+      <button onclick="append('6')">6</button>
+      <button onclick="append('*')">×</button>
+
+      <button onclick="append('1')">1</button>
+      <button onclick="append('2')">2</button>
+      <button onclick="append('3')">3</button>
+      <button onclick="append('-')">−</button>
+
+      <button onclick="append('0')">0</button>
+      <button onclick="append('.')">.</button>
+      <button onclick="calculateAI()" class="equal">=</button>
+      <button onclick="append('+')">+</button>
+
+      <button onclick="clearDisplay()" class="clear">C</button>
+      <button onclick="startVoice()" class="voice" id="voiceBtn">🎤 Voice</button>
+    </div>
+  </div>
+
+  <script>
+    const display = document.getElementById("display");
+    const voiceBtn = document.getElementById("voiceBtn");
+
+    function append(value) {
+      display.value += value;
+    }
+
+    function clearDisplay() {
+      display.value = "";
+    }
+
+    function calculateAI() {
+      let input = display.value.trim();
+
+      // Convert natural language to math
+      input = input.toLowerCase()
+        .replace(/plus|add/g, "+")
+        .replace(/minus|subtract/g, "-")
+        .replace(/x|times|multiply/g, "*")
+        .replace(/divide|divided by|over/g, "/")
+        .replace(/percent of/g, "*0.01*")
+        .replace(/%/g, "*0.01")
+        .replace(/what is|calculate|find|equals|the result of/g, "")
+        .replace(/ /g, "");
+
+      try {
+        const result = eval(input);
+        if (isNaN(result)) throw "Invalid";
+        display.value = result;
+        speakResult(result);
+      } catch {
+        display.value = "Error";
+        speakResult("Sorry, I could not understand that.");
+      }
+    }
+
+    // Speak the result aloud
+    function speakResult(text) {
+      const utterance = new SpeechSynthesisUtterance("The answer is " + text);
+      utterance.rate = 1;
+      utterance.pitch = 1;
+      speechSynthesis.speak(utterance);
+    }
+
+    // Voice recognition
+    function startVoice() {
+      if (!('webkitSpeechRecognition' in window)) {
+        alert("Sorry, your browser doesn’t support voice input.");
+        return;
+      }
+
+      const recognition = new webkitSpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+
+      voiceBtn.classList.add("listening");
+      voiceBtn.textContent = "🎙️ Listening...";
+
+      recognition.start();
+
+      recognition.onresult = function (event) {
+        const transcript = event.results[0][0].transcript;
+        display.value = transcript;
+        calculateAI();
+      };
+
+      recognition.onend = function () {
+        voiceBtn.classList.remove("listening");
+        voiceBtn.textContent = "🎤 Voice";
+      };
+    }
+
+    // Press Enter to calculate
+    display.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        calculateAI();
+      }
+    });
+  </script>
+</body>
+</html>
